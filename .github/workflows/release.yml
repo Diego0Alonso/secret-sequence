@@ -1,29 +1,32 @@
 name: Release
 
-# Single source of truth for releases (replaces the manual tag-based
-# publish-core/publish-react workflows).
+# Tag-based & manual release workflow (OIDC Trusted Publishing).
 #
-# Flow:
-#   1. Push to main with pending changesets -> changesets/action opens (or
-#      updates) a "Version Packages" PR that bumps versions + CHANGELOGs.
-#   2. Merge that PR -> no changesets remain, so the publish step runs
-#      `pnpm -r publish`, which publishes only the packages whose version is
-#      ahead of the registry.
-#
-# Why a separate publish step instead of changesets/action's `publish` input:
-# changesets/action injects a dummy NODE_AUTH_TOKEN so setup-node's .npmrc
-# stays valid. That fake token makes npm attempt token auth and SKIP OIDC
-# trusted publishing (which only engages when no token is configured),
-# producing an opaque "E404 undefined". Running `pnpm publish` in a clean
-# step (no NODE_AUTH_TOKEN) leaves the .npmrc token empty, so pnpm's OIDC
-# trusted publishing engages -- the same path the old per-package workflows
-# used successfully.
+# Usage:
+#   1. Bump the target package version in package.json (and describe changes in
+#      the PR / GitHub Release description).
+#   2. Push a tag like `core-v2.1.1` or `react-v1.1.1`, or trigger manually via
+#      workflow_dispatch.
+#   3. If releasing both packages, release core first so the version react
+#      depends on is already available on npm.
 on:
   push:
-    branches: [main]
-  workflow_dispatch: # allow manual re-trigger (e.g. to retry a failed publish)
+    tags:
+      - "core-v*"
+      - "react-v*"
+  workflow_dispatch:
+    inputs:
+      package:
+        description: "Package to publish"
+        required: true
+        default: "all"
+        type: choice
+        options:
+          - core
+          - react
+          - all
 
-# Never run two releases at once.
+# Never run two releases for the same ref at once.
 concurrency: ${{ github.workflow }}-${{ github.ref }}
 
 jobs:
@@ -31,8 +34,7 @@ jobs:
     runs-on: ubuntu-latest
 
     permissions:
-      contents: write # commit version bumps / open the Version Packages PR
-      pull-requests: write # open/update the Version Packages PR
+      contents: read
       id-token: write # OIDC Trusted Publishing + provenance attestations
 
     steps:
@@ -54,24 +56,16 @@ jobs:
 
       - run: pnpm install --frozen-lockfile
 
-      # Gate: the whole monorepo must be green before a release PR or a publish.
+      # Gate: the whole monorepo must be green before publishing.
       - run: pnpm lint
       - run: pnpm run build
       - run: pnpm typecheck
       - run: pnpm test
 
-      # Versioning only: opens/updates the "Version Packages" PR when there are
-      # pending changesets. Does NOT publish (see header comment).
-      - name: Create Release PR
-        id: changesets
-        uses: changesets/action@v1
-        with:
-          version: pnpm run version # `changeset version`
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Publish secret-sequence-core (OIDC)
+        if: startsWith(github.ref, 'refs/tags/core-v') || (github.event_name == 'workflow_dispatch' && (inputs.package == 'core' || inputs.package == 'all'))
+        run: pnpm --filter secret-sequence-core publish --no-git-checks --provenance --access public
 
-      # Publish only once the Version Packages PR has been merged (no changesets
-      # left on main). Clean step => empty .npmrc token => pnpm uses OIDC.
-      - name: Publish to npm (OIDC trusted publishing)
-        if: steps.changesets.outputs.hasChangesets == 'false'
-        run: pnpm -r publish --no-git-checks --provenance --access public
+      - name: Publish secret-sequence-react (OIDC)
+        if: startsWith(github.ref, 'refs/tags/react-v') || (github.event_name == 'workflow_dispatch' && (inputs.package == 'react' || inputs.package == 'all'))
+        run: pnpm --filter secret-sequence-react publish --no-git-checks --provenance --access public

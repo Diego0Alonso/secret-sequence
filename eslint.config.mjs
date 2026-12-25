@@ -30,4 +30,10 @@ export default tseslint.config(
             ],
         },
     },
+    {
+        files: ["*.config.{ts,mts,mjs}", "packages/*/tsup.config.ts", "packages/*/vitest.config.ts"],
+        languageOptions: {
+            globals: { ...globals.node },
+        },
+    },
 )

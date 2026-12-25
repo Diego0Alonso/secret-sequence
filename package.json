@@ -2,23 +2,25 @@
     "name": "secret-sequence",
     "private": true,
     "packageManager": "pnpm@11.5.0",
+    "engines": {
+        "node": ">=22.13"
+    },
     "scripts": {
-        "build": "pnpm run build:core && pnpm run build:react",
+        "build": "pnpm -r build",
         "build:core": "pnpm --filter secret-sequence-core build",
         "build:react": "pnpm --filter secret-sequence-react build",
         "test": "pnpm -r test",
         "typecheck": "pnpm -r typecheck",
         "lint": "eslint . --max-warnings 0",
-        "changeset": "changeset",
-        "version": "changeset version",
-        "release": "pnpm run build && changeset publish"
+        "lint:pkg": "pnpm --filter secret-sequence-core exec publint && pnpm --filter secret-sequence-react exec publint",
+        "release": "pnpm run build && pnpm -r publish --no-git-checks --provenance --access public"
     },
     "devDependencies": {
-        "@changesets/cli": "^2.29.8",
         "@eslint/js": "^10.0.1",
         "eslint": "^10.5.0",
         "eslint-plugin-react-hooks": "^7.1.1",
         "globals": "^17.6.0",
+        "publint": "^0.3.25",
         "typescript-eslint": "^8.61.1"
     }
 }

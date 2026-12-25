@@ -1,4 +1,4 @@
-import { useEffect } from "react"
+import { useEffect, type ReactNode } from "react"
 import { useSecretSequence, type UseSecretSequenceOptions } from "./useSecretSequence"
 
 /**
@@ -9,7 +9,7 @@ export interface SecretSequenceProps extends UseSecretSequenceOptions {
     /** Callback invocado cuando cambia el progreso de alguna secuencia */
     onProgressChange?: (progress: Record<string, number>) => void
     /** Render prop opcional para acceder al progreso y reset */
-    children?: (state: { progress: Record<string, number>; reset: () => void }) => React.ReactNode
+    children?: (state: { progress: Record<string, number>; reset: () => void }) => ReactNode
 }
 
 /**
@@ -54,7 +54,7 @@ export interface SecretSequenceProps extends UseSecretSequenceOptions {
  * </SecretSequence>
  * ```
  */
-export function SecretSequence(props: SecretSequenceProps): React.ReactNode {
+export function SecretSequence(props: SecretSequenceProps): ReactNode {
     const {
         onProgressChange,
         children,
