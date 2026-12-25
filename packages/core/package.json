@@ -1,6 +1,6 @@
 {
   "name": "secret-sequence-core",
-  "version": "2.1.0",
+  "version": "2.1.1",
   "description": "Headless stratagem-style input engine — detect directional sequences, key combos, and multi-pattern inputs",
   "keywords": [
     "keyboard",
